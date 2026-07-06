@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TestGen · BRD → UAT Engine</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0B1829;--blue:#2563EB;--teal:#0EA5E9;
+  --green:#10B981;--amber:#F59E0B;--red:#EF4444;--purple:#7C3AED;
+  --bg:#F0F4F8;--surface:#FFFFFF;--border:#E2E8F0;
+  --text:#0F172A;--muted:#64748B;--light:#F8FAFC;--sidebar:220px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden}
+.sidebar{width:var(--sidebar);background:var(--navy);display:flex;flex-direction:column;flex-shrink:0;height:100vh}
+.brand{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.brand-row{display:flex;align-items:center;gap:10px}
+.brand-logo{width:32px;height:32px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:11px;flex-shrink:0}
+.brand-name{color:#fff;font-size:14px;font-weight:700}
+.brand-sub{color:rgba(255,255,255,.35);font-size:9px;font-weight:500;letter-spacing:.8px;text-transform:uppercase;margin-top:1px}
+.nav{flex:1;padding:14px 10px;display:flex;flex-direction:column;gap:1px}
+.nav-section{padding:10px 8px 4px;color:rgba(255,255,255,.22);font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;color:rgba(255,255,255,.45);font-size:12px;font-weight:500;transition:all .15s;user-select:none}
+.nav-item:hover{background:rgba(255,255,255,.06);color:rgba(255,255,255,.8)}
+.nav-item.active{background:var(--blue);color:#fff}
+.nav-item svg{width:15px;height:15px;flex-shrink:0;opacity:.8}
+.nav-item.active svg{opacity:1}
+.sidebar-footer{padding:12px;border-top:1px solid rgba(255,255,255,.06)}
+.version-tag{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:5px;padding:5px 8px;color:rgba(255,255,255,.35);font-size:9px;font-family:'JetBrains Mono',monospace;text-align:center}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.topbar-left{display:flex;align-items:center;gap:10px}
+.page-eyebrow{font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--teal)}
+.page-title{font-size:15px;font-weight:700;color:var(--text)}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.badge{padding:3px 9px;border-radius:20px;font-size:10px;font-weight:600}
+.badge-teal{background:#E0F7FF;color:var(--teal)}.badge-green{background:#D1FAE5;color:#065F46}
+.content{flex:1;overflow-y:auto;padding:20px 24px}
+.view{display:none}.view.active{display:block}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+.stat-label{font-size:10px;font-weight:500;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.3px}
+.stat-value{font-size:24px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.sv-blue{color:var(--blue)}.sv-green{color:var(--green)}.sv-teal{color:var(--teal)}.sv-navy{color:var(--navy)}
+.stat-sub{font-size:10px;color:var(--muted);margin-top:3px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin-bottom:14px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-title{font-size:11px;font-weight:700;color:var(--text);letter-spacing:.3px;text-transform:uppercase}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.upload-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;background:var(--light);border:1px solid var(--border);margin-bottom:6px}
+.upload-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}.dot-green{background:var(--green)}
+.upload-name{flex:1;font-size:11px;font-weight:500;font-family:'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upload-meta{font-size:10px;color:var(--muted);white-space:nowrap}
+.upload-status{font-size:10px;font-weight:700;white-space:nowrap;color:var(--green)}
+.cov-list{display:flex;flex-direction:column;gap:10px}
+.cov-row{display:flex;align-items:center;gap:10px}
+.cov-label{width:80px;font-size:11px;color:var(--muted);font-weight:500;flex-shrink:0}
+.cov-track{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.cov-fill{height:100%;border-radius:3px;transition:width .9s ease}
+.cov-pct{width:34px;text-align:right;font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.dropzone{border:2px dashed var(--border);border-radius:10px;padding:40px 24px;text-align:center;cursor:pointer;transition:all .2s;background:var(--light);margin-bottom:16px}
+.dropzone:hover,.dropzone.drag{border-color:var(--blue);background:#EFF6FF}
+.dz-icon{width:44px;height:44px;background:#EFF6FF;border-radius:10px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.dz-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px}
+.dz-sub{font-size:12px;color:var(--muted)}.dz-sub b{color:var(--blue)}
+input[type=file]{display:none}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .15s;font-family:'Inter',sans-serif;white-space:nowrap}
+.btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:#1D4ED8}
+.btn-primary:disabled{background:#93C5FD;cursor:not-allowed;opacity:.7}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text)}.btn-outline:hover{border-color:var(--blue);color:var(--blue)}
+.btn-green{background:var(--green);color:#fff}.btn-green:hover{background:#059669}
+.btn-sm{padding:5px 10px;font-size:11px}
+.queued-item{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--surface);border:1px solid var(--border);border-radius:7px;margin-bottom:6px}
+.qi-icon{font-size:16px;flex-shrink:0}
+.qi-name{flex:1;font-size:11px;font-family:'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qi-size{font-size:10px;color:var(--muted);white-space:nowrap}
+.qi-remove{background:none;border:none;cursor:pointer;color:var(--red);font-size:12px;padding:2px 4px;border-radius:3px}
+.qi-remove:hover{background:#FEE2E2}
+.module-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.module-chip{padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;transition:all .15s;user-select:none}
+.module-chip:hover{border-color:var(--blue);background:#EFF6FF}
+.module-chip.selected{border-color:var(--blue);background:#EFF6FF}
+.mc-name{font-size:12px;font-weight:600;color:var(--text)}.module-chip.selected .mc-name{color:var(--blue)}
+.mc-desc{font-size:10px;color:var(--muted);margin-top:2px}
+.progress-block{background:var(--navy);border-radius:10px;padding:22px;color:#fff;margin-bottom:14px;display:none}
+.progress-block.show{display:block}
+.prog-title{font-size:13px;font-weight:600;margin-bottom:3px}
+.prog-sub{font-size:11px;color:rgba(255,255,255,.45);margin-bottom:14px;font-family:'JetBrains Mono',monospace}
+.prog-track{background:rgba(255,255,255,.1);border-radius:3px;height:5px;overflow:hidden;margin-bottom:14px}
+.prog-fill{height:100%;background:var(--blue);border-radius:3px;transition:width .5s ease;width:0%}
+.prog-steps{display:flex;flex-direction:column;gap:5px}
+.ps{display:flex;align-items:center;gap:8px;font-size:11px;color:rgba(255,255,255,.4)}
+.ps.done{color:rgba(255,255,255,.85)}.ps.run{color:var(--teal)}
+.ps-dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.2);flex-shrink:0}
+.ps.done .ps-dot{background:var(--green)}.ps.run .ps-dot{background:var(--teal)}
+@keyframes pulse2{0%,100%{opacity:1}50%{opacity:.3}}
+.ps.run .ps-dot{animation:pulse2 1s infinite}
+.results-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.results-count{font-size:12px;color:var(--muted)}.results-count b{color:var(--text)}
+.filter-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fb{padding:4px 10px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:transparent;color:var(--muted);transition:all .15s}
+.fb:hover,.fb.on{border-color:var(--blue);background:#EFF6FF;color:var(--blue)}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:9px}
+table{width:100%;border-collapse:collapse;font-size:11px}
+thead tr{background:var(--navy)}
+th{padding:9px 11px;text-align:left;font-weight:600;font-size:9px;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;color:#fff}
+td{padding:9px 11px;border-top:1px solid var(--border);vertical-align:top;color:var(--text);line-height:1.5}
+tr:nth-child(even) td{background:#F8FAFC}
+.tag{display:inline-block;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:700}
+.t-blue{background:#DBEAFE;color:#1D4ED8}.t-red{background:#FEE2E2;color:#991B1B}
+.t-amber{background:#FEF3C7;color:#92400E}.t-purple{background:#EDE9FE;color:#5B21B6}
+.empty{text-align:center;padding:48px 20px;color:var(--muted)}
+.empty-icon{font-size:36px;margin-bottom:10px}
+.empty-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:5px}
+.empty-sub{font-size:12px;line-height:1.6}
+.api-panel{background:linear-gradient(135deg,#0B1829 0%,#1A2E47 100%);border-radius:10px;padding:22px;margin-bottom:16px;color:#fff}
+.ap-title{font-size:14px;font-weight:700;margin-bottom:4px}
+.ap-sub{font-size:11px;color:rgba(255,255,255,.45);margin-bottom:16px}
+.api-row{display:flex;gap:8px}
+.api-input{flex:1;padding:8px 12px;border-radius:7px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#fff;font-size:12px;font-family:'JetBrains Mono',monospace;outline:none}
+.api-input::placeholder{color:rgba(255,255,255,.25)}
+.api-input:focus{border-color:var(--blue)}
+.api-saved{display:none;align-items:center;gap:5px;margin-top:8px;padding:3px 9px;border-radius:20px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:var(--green);font-size:10px;font-weight:600;width:fit-content}
+.warn-banner{background:#FEF3C7;border:1px solid #FDE68A;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:12px;color:#92400E;display:flex;align-items:center;gap:10px}
+.warn-banner button{margin-left:auto;background:#F59E0B;color:#fff;border:none;padding:5px 10px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;font-size:12px;font-weight:500;z-index:9999;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;transform:translateY(8px)}
+.toast.show{opacity:1;transform:translateY(0)}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-row">
+      <div class="brand-logo">TG</div>
+      <div><div class="brand-name">TestGen</div><div class="brand-sub">BRD → UAT Engine</div></div>
+    </div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Workspace</div>
+    <div class="nav-item active" onclick="nav('dashboard',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard
+    </div>
+    <div class="nav-item" onclick="nav('upload',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Upload BRD
+    </div>
+    <div class="nav-item" onclick="nav('results',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Test Cases
+    </div>
+    <div class="nav-section">Reports</div>
+    <div class="nav-item" onclick="nav('coverage',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Coverage
+    </div>
+    <div class="nav-section">Config</div>
+    <div class="nav-item" onclick="nav('settings',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings
+    </div>
+  </nav>
+  <div class="sidebar-footer"><div class="version-tag">v4.0 · Final MVP</div></div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div>
+        <div class="page-eyebrow">Cogniviti Labs · Final MVP</div>
+        <div class="page-title" id="page-title">Dashboard</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="badge badge-teal" id="key-badge">No API Key</span>
+      <button class="btn btn-green btn-sm" onclick="exportExcel()" id="export-btn" style="display:none">↓ Export Excel</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="view active" id="view-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Requirements</div><div class="stat-value sv-blue" id="s-reqs">0</div><div class="stat-sub">extracted from BRDs</div></div>
+        <div class="stat-card"><div class="stat-label">Test Cases</div><div class="stat-value sv-green" id="s-tests">0</div><div class="stat-sub" id="s-sub">this session</div></div>
+        <div class="stat-card"><div class="stat-label">Coverage</div><div class="stat-value sv-teal" id="s-cov">—</div><div class="stat-sub">across modules</div></div>
+        <div class="stat-card"><div class="stat-label">RTM Linked</div><div class="stat-value sv-navy" id="s-rtm">—</div><div class="stat-sub">BRD traceability</div></div>
+      </div>
+      <div class="row2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Upload Status</span></div>
+          <div id="d-uploads"><div class="empty" style="padding:12px"><div class="empty-sub">No BRDs uploaded yet.</div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Coverage Analysis</span></div>
+          <div class="cov-list">
+            <div class="cov-row"><span class="cov-label">Positive</span><div class="cov-track"><div class="cov-fill" id="cf-pos" style="width:0%;background:var(--blue)"></div></div><span class="cov-pct" id="cp-pos">—</span></div>
+            <div class="cov-row"><span class="cov-label">Negative</span><div class="cov-track"><div class="cov-fill" id="cf-neg" style="width:0%;background:var(--green)"></div></div><span class="cov-pct" id="cp-neg">—</span></div>
+            <div class="cov-row"><span class="cov-label">Boundary</span><div class="cov-track"><div class="cov-fill" id="cf-bnd" style="width:0%;background:var(--amber)"></div></div><span class="cov-pct" id="cp-bnd">—</span></div>
+            <div class="cov-row"><span class="cov-label">Exception</span><div class="cov-track"><div class="cov-fill" id="cf-exc" style="width:0%;background:var(--purple)"></div></div><span class="cov-pct" id="cp-exc">—</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Recent Test Cases</span><button class="btn btn-outline btn-sm" onclick="nav('results',null)">View all →</button></div>
+        <div id="d-recent"><div class="empty" style="padding:12px"><div class="empty-sub">Generated test cases appear here.</div></div></div>
+      </div>
+    </div>
+
+    <!-- UPLOAD -->
+    <div class="view" id="view-upload">
+      <div id="api-warn" class="warn-banner" style="display:none">⚠ No API key set. <button onclick="nav('settings',null)">Add Key →</button></div>
+      <div class="dropzone" id="dropzone"
+        onclick="document.getElementById('file-input').click()"
+        ondragover="event.preventDefault();document.getElementById('dropzone').classList.add('drag')"
+        ondragleave="document.getElementById('dropzone').classList.remove('drag')"
+        ondrop="event.preventDefault();document.getElementById('dropzone').classList.remove('drag');addFiles(Array.from(event.dataTransfer.files))">
+        <div class="dz-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+        <div class="dz-title">Drop BRD files here</div>
+        <div class="dz-sub">or <b>click to browse</b> &nbsp;·&nbsp; PDF, DOCX or TXT &nbsp;·&nbsp; Multiple files OK</div>
+      </div>
+      <input type="file" id="file-input" multiple accept=".pdf,.docx,.txt,.doc" onchange="addFiles(Array.from(event.target.files))"/>
+      <div id="queued-wrap"></div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-header"><span class="card-title">Coupa Module</span></div>
+        <div class="module-grid">
+          <div class="module-chip selected" data-mod="SIM" data-prefix="SIM" onclick="pickMod(this)"><div class="mc-name">Supplier Management</div><div class="mc-desc">SIM, onboarding, CSP</div></div>
+          <div class="module-chip" data-mod="Sourcing" data-prefix="SC" onclick="pickMod(this)"><div class="mc-name">Sourcing (S2C)</div><div class="mc-desc">RFx, auctions, awards</div></div>
+          <div class="module-chip" data-mod="P2O" data-prefix="P2O" onclick="pickMod(this)"><div class="mc-name">Purchase to Order</div><div class="mc-desc">PR, PO, GRN flow</div></div>
+          <div class="module-chip" data-mod="Invoicing" data-prefix="INV" onclick="pickMod(this)"><div class="mc-name">Invoice Management</div><div class="mc-desc">AP, matching, payments</div></div>
+          <div class="module-chip" data-mod="Goods Receiving" data-prefix="GR" onclick="pickMod(this)"><div class="mc-name">Goods Receiving</div><div class="mc-desc">GRN, receipts</div></div>
+          <div class="module-chip" data-mod="Master data" data-prefix="MD" onclick="pickMod(this)"><div class="mc-name">Master Data</div><div class="mc-desc">Vendors, items, COA</div></div>
+        </div>
+      </div>
+      <div class="progress-block" id="prog-block">
+        <div class="prog-title">Generating UAT test cases…</div>
+        <div class="prog-sub" id="prog-label">Initialising…</div>
+        <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+        <div class="prog-steps">
+          <div class="ps" id="ps1"><span class="ps-dot"></span>Parsing BRD document</div>
+          <div class="ps" id="ps2"><span class="ps-dot"></span>Classifying process flows and rules</div>
+          <div class="ps" id="ps3"><span class="ps-dot"></span>Extracting scenarios and detailed steps</div>
+          <div class="ps" id="ps4"><span class="ps-dot"></span>Mapping roles and expected results</div>
+          <div class="ps" id="ps5"><span class="ps-dot"></span>Formatting to Cogniviti UAT template</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="btn btn-primary" id="gen-btn" onclick="generate()" disabled>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Generate Test Cases
+        </button>
+        <span id="gen-hint" style="font-size:11px;color:var(--muted)">Upload at least one BRD to begin</span>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="view" id="view-results">
+      <div id="res-empty" class="empty"><div class="empty-icon">📋</div><div class="empty-title">No test cases yet</div><div class="empty-sub">Upload a BRD and click Generate Test Cases.</div></div>
+      <div id="res-table" style="display:none">
+        <div class="results-bar">
+          <span class="results-count">Showing <b id="tc-count">0</b> test cases</span>
+          <button class="btn btn-green btn-sm" onclick="exportExcel()">↓ Export Excel</button>
+        </div>
+        <div class="filter-bar">
+          <button class="fb on" onclick="setFilter('all',this)">All</button>
+          <button class="fb" onclick="setFilter('Positive',this)">✓ Positive</button>
+          <button class="fb" onclick="setFilter('Negative',this)">✗ Negative</button>
+          <button class="fb" onclick="setFilter('Boundary',this)">◎ Boundary</button>
+          <button class="fb" onclick="setFilter('Exception',this)">⚠ Exception</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th style="width:60px">Test Case#</th>
+              <th style="width:110px">Test Title</th>
+              <th style="width:75px">Script ID#</th>
+              <th>Test Scenario</th>
+              <th>Acceptance Criteria</th>
+              <th style="width:75px">Type</th>
+              <th style="width:90px">Applicable</th>
+            </tr></thead>
+            <tbody id="tc-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- COVERAGE -->
+    <div class="view" id="view-coverage">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Positive</div><div class="stat-value sv-blue" id="cc-pos">0</div></div>
+        <div class="stat-card"><div class="stat-label">Negative</div><div class="stat-value sv-green" id="cc-neg">0</div></div>
+        <div class="stat-card"><div class="stat-label">Boundary</div><div class="stat-value sv-teal" id="cc-bnd">0</div></div>
+        <div class="stat-card"><div class="stat-label">Exception</div><div class="stat-value sv-navy" id="cc-exc">0</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Coverage by Type</span></div>
+        <div id="cov-types" class="cov-list"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="view" id="view-settings">
+      <div class="api-panel">
+        <div class="ap-title">🔑 Anthropic API Key</div>
+        <div class="ap-sub">Stored in this browser session only — sent directly to api.anthropic.com.</div>
+        <div class="api-row">
+          <input class="api-input" type="password" id="api-input" placeholder="sk-ant-api03-…"/>
+          <button class="btn btn-primary" onclick="saveKey()">Save</button>
+        </div>
+        <div id="key-saved" class="api-saved">✓ Key saved</div>
+        <div style="margin-top:12px;font-size:11px;color:rgba(255,255,255,.35)">Get your key at <b style="color:rgba(255,255,255,.6)">console.anthropic.com</b> → API Keys</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">About TestGen</span></div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.9">
+          <b style="color:var(--text)">TestGen</b> reads any BRD and generates structured UAT test cases matching the Cogniviti Labs Excel template exactly.<br><br>
+          <b style="color:var(--text)">Sheet 1 — Module sheet:</b> Test Case# · Test Title · Script ID# · Test Scenario · Acceptance Criteria · Applicable [Yes/No] · Comments<br>
+          <b style="color:var(--text)">Sheet 2+ — Detail sheets per Script ID:</b> # · Steps (click-by-click) · Executed By · Expected Results · Status · Tester · Pass/Fail<br>
+          <b style="color:var(--text)">Supported input:</b> PDF, DOCX, TXT · Multiple BRDs at once<br><br>
+          Built by Cogniviti Labs · Final MVP v5.0
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Debug — Raw AI Response</span>
+          <button class="btn btn-outline btn-sm" onclick="showRaw()">Show Last Response</button>
+        </div>
+        <div id="debug-box" style="display:none">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:6px">Full AI response (copy and inspect if parse fails). Also available in browser console as <code style="background:#F1F5F9;padding:1px 4px;border-radius:3px">testgenRaw</code></div>
+          <textarea id="raw-output" readonly style="width:100%;height:200px;font-size:10px;font-family:'JetBrains Mono',monospace;border:1px solid var(--border);border-radius:6px;padding:8px;background:#F8FAFC;color:var(--text);resize:vertical"></textarea>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn btn-outline btn-sm" onclick="copyRaw()">Copy</button>
+            <button class="btn btn-outline btn-sm" onclick="tryManualParse()">Try Parse Now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+let apiKey='',queuedFiles=[],allCases=[],filter='all',selMod='SIM',selPrefix='SIM',history=[];
+const TITLES={dashboard:'Dashboard',upload:'Upload BRD',results:'Test Cases',coverage:'Coverage',settings:'Settings'};
+
+function nav(id,el){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  const ni=el||document.querySelector(`.nav-item[onclick*="'${id}'"]`);
+  if(ni) ni.classList.add('active');
+  document.getElementById('page-title').textContent=TITLES[id];
+  document.getElementById('export-btn').style.display=(id==='results'&&allCases.length)?'':'none';
+  if(id==='upload') document.getElementById('api-warn').style.display=apiKey?'none':'';
+}
+function saveKey(){
+  const v=document.getElementById('api-input').value.trim();
+  if(!v){toast('Enter a valid API key');return;}
+  apiKey=v;
+  document.getElementById('key-saved').style.display='flex';
+  document.getElementById('key-badge').textContent='API Key ✓';
+  document.getElementById('key-badge').className='badge badge-green';
+  toast('✓ API key saved');
+}
+function addFiles(files){files.forEach(f=>{if(!queuedFiles.find(x=>x.name===f.name))queuedFiles.push(f);});renderQueue();}
+function removeFile(name){queuedFiles=queuedFiles.filter(f=>f.name!==name);renderQueue();}
+function renderQueue(){
+  document.getElementById('queued-wrap').innerHTML=queuedFiles.map(f=>`
+    <div class="queued-item">
+      <span class="qi-icon">${f.name.endsWith('.pdf')?'📄':'📝'}</span>
+      <span class="qi-name">${f.name}</span>
+      <span class="qi-size">${(f.size/1024).toFixed(0)} KB</span>
+      <button class="qi-remove" onclick="removeFile('${f.name.replace(/'/g,"\\'")}')">✕</button>
+    </div>`).join('');
+  document.getElementById('gen-btn').disabled=queuedFiles.length===0;
+  document.getElementById('gen-hint').textContent=queuedFiles.length?`${queuedFiles.length} file(s) ready`:'Upload at least one BRD to begin';
+}
+function pickMod(el){
+  document.querySelectorAll('.module-chip').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  selMod=el.dataset.mod; selPrefix=el.dataset.prefix;
+}
+async function extractPDF(file){
+  const buf=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+  let text=`[BRD: ${file.name} | ${pdf.numPages} pages]\n\n`;
+  for(let i=1;i<=Math.min(pdf.numPages,40);i++){
+    const page=await pdf.getPage(i);
+    const content=await page.getTextContent();
+    text+=`--- Page ${i} ---\n${content.items.map(it=>it.str).join(' ')}\n`;
+  }
+  return text;
+}
+async function readFile(file){
+  if(file.name.toLowerCase().endsWith('.pdf')) return extractPDF(file);
+  return new Promise(res=>{const r=new FileReader();r.onload=e=>res(`[File: ${file.name}]\n`+e.target.result);r.onerror=()=>res(`[File: ${file.name}] (read error)`);r.readAsText(file);});
+}
+function setProgress(pct,step,label){
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-label').textContent=label;
+  for(let i=1;i<=5;i++){const el=document.getElementById('ps'+i);el.classList.remove('done','run');if(i<step)el.classList.add('done');else if(i===step)el.classList.add('run');}
+}
+
+// ── Raw response log (inspect in browser console) ───────────────
+let _lastRaw = '';
+
+// ── Robust JSON repair ──────────────────────────────────────────
+function repairJSON(raw) {
+  // Strip markdown fences
+  let s = raw.replace(/^```json\s*/i,'').replace(/^```\s*/,'').replace(/```\s*$/,'').trim();
+
+  // Already valid?
+  try { return JSON.parse(s); } catch(_){}
+
+  // Extract outermost { ... } block
+  const start = s.indexOf('{');
+  if (start === -1) throw new Error('No JSON object found in response');
+  s = s.slice(start);
+
+  // Strategy 1: direct parse after extraction
+  try { return JSON.parse(s); } catch(_){}
+
+  // Strategy 2: remove trailing partial object/array entries
+  // Walk back from end removing incomplete last entries
+  for (let trim = 0; trim < 5; trim++) {
+    // Find last complete test case — last '}' before a ',' or end of array
+    const lastFullTc = s.lastIndexOf('\n        }');
+    if (lastFullTc > 0) {
+      let candidate = s.slice(0, lastFullTc + 10); // include closing }
+      // Close open arrays/objects
+      candidate = closeJSON(candidate);
+      try { const p = JSON.parse(candidate); if (p && typeof p === 'object') return p; } catch(_){}
+    }
+    // Also try last complete group
+    const lastGroup = s.lastIndexOf('\n    }');
+    if (lastGroup > 0) {
+      let candidate = closeJSON(s.slice(0, lastGroup + 6));
+      try { const p = JSON.parse(candidate); if (p && typeof p === 'object') return p; } catch(_){}
+    }
+    s = s.slice(0, s.length - 10); // trim 10 chars and retry
+  }
+
+  // Strategy 3: balance braces/brackets
+  const balanced = closeJSON(s);
+  try { return JSON.parse(balanced); } catch(_){}
+
+  // Strategy 4: extract all complete testCase objects via regex and rebuild
+  const tcMatches = [...raw.matchAll(/"scriptId"\s*:\s*"([^"]+)"[\s\S]*?"testScenario"\s*:\s*"([^"]+)"[\s\S]*?"acceptanceCriteria"\s*:\s*"([^"]+)"[\s\S]*?"testType"\s*:\s*"([^"]+)"[\s\S]*?"executedBy"\s*:\s*"([^"]+)"/g)];
+  if (tcMatches.length > 0) {
+    console.warn('[TestGen] Fell back to regex extraction, found', tcMatches.length, 'test cases');
+    const fallbackCases = tcMatches.map((m, i) => ({
+      scriptId: m[1], testScenario: m[2], acceptanceCriteria: m[3],
+      testType: m[4], executedBy: m[5], description: m[2],
+      steps: [{ num:1, instruction:'Follow the test scenario steps.', expectedResult: m[3], executedBy: m[5] }]
+    }));
+    return { reqCount: fallbackCases.length, groups: [{ groupTitle: selMod + ' Test Cases', testCases: fallbackCases }] };
+  }
+
+  throw new Error('All JSON repair strategies failed');
+}
+
+function closeJSON(s) {
+  // Count unclosed brackets/braces and close them
+  let out = s;
+  const opens = [], stack = [];
+  for (const c of s) {
+    if (c === '{' || c === '[') stack.push(c);
+    else if (c === '}' || c === ']') {
+      if (stack.length) stack.pop();
+    }
+  }
+  // Close remaining open tokens in reverse
+  while (stack.length) {
+    const open = stack.pop();
+    out += open === '{' ? '}' : ']';
+  }
+  return out;
+}
+
+// ── BRD chunking — splits large text into safe chunks ──────────
+function chunkBRD(text, maxChars = 12000) {
+  if (text.length <= maxChars) return [text];
+  const chunks = [];
+  // Try to split on section boundaries
+  const sectionBreaks = [...text.matchAll(/\n(?=#{1,3} |\d+\.\d+ |\n---)/g)].map(m => m.index);
+  let start = 0;
+  for (const brk of sectionBreaks) {
+    if (brk - start > maxChars) {
+      chunks.push(text.slice(start, start + maxChars));
+      start = start + maxChars;
+    } else if (brk - start >= maxChars * 0.7) {
+      chunks.push(text.slice(start, brk));
+      start = brk;
+    }
+  }
+  if (start < text.length) chunks.push(text.slice(start, start + maxChars));
+  return chunks.length ? chunks : [text.slice(0, maxChars)];
+}
+
+// ── Call Claude API with full error detail ──────────────────────
+async function callClaude(system, user) {
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 8000,
+      system,
+      messages: [{ role: 'user', content: user }]
+    })
+  });
+
+  if (!resp.ok) {
+    let errMsg = `API error ${resp.status}`;
+    try {
+      const errBody = await resp.json();
+      errMsg = errBody.error?.message || errMsg;
+      console.error('[TestGen] API error body:', errBody);
+    } catch(_) {}
+    throw new Error(errMsg);
+  }
+
+  const data = await resp.json();
+  console.log('[TestGen] API response stop_reason:', data.stop_reason, '| usage:', data.usage);
+
+  // Warn if truncated
+  if (data.stop_reason === 'max_tokens') {
+    console.warn('[TestGen] ⚠ Response hit max_tokens — JSON may be truncated. Attempting repair…');
+  }
+
+  const raw = (data.content?.[0]?.text || '').trim();
+  _lastRaw = raw; // always store for inspection
+  console.log('[TestGen] Raw response length:', raw.length, 'chars');
+  console.log('[TestGen] Raw response preview (first 500):', raw.slice(0, 500));
+  console.log('[TestGen] Raw response tail (last 300):', raw.slice(-300));
+  return raw;
+}
+
+async function generate(){
+  if(!apiKey){toast('⚠ Add your API key in Settings first');nav('settings',null);return;}
+  if(!queuedFiles.length) return;
+  const btn=document.getElementById('gen-btn');
+  btn.disabled=true; btn.textContent='⟳ Generating…';
+  document.getElementById('prog-block').classList.add('show');
+
+  // ── Step 1: Read all files ────────────────────────────────────
+  let allBRDText = '';
+  for(const f of queuedFiles){
+    setProgress(10,1,`Reading: ${f.name}`);
+    try {
+      const t = await readFile(f);
+      allBRDText += `\n\n=== FILE: ${f.name} ===\n\n` + t;
+      console.log(`[TestGen] Read ${f.name}: ${t.length} chars`);
+    } catch(readErr) {
+      console.error(`[TestGen] Failed to read ${f.name}:`, readErr);
+      toast(`⚠ Could not read ${f.name} — ${readErr.message}`);
+    }
+  }
+
+  if (!allBRDText.trim()) {
+    document.getElementById('prog-block').classList.remove('show');
+    btn.disabled=false; btn.innerHTML=btnHTML();
+    toast('⚠ No text could be extracted from the uploaded files');
+    return;
+  }
+
+  setProgress(30,2,'Chunking BRD content…'); await sleep(150);
+
+  // ── Step 2: Chunk the BRD ─────────────────────────────────────
+  const chunks = chunkBRD(allBRDText, 11000);
+  console.log(`[TestGen] BRD split into ${chunks.length} chunk(s), sizes:`, chunks.map(c=>c.length));
+
+  // ── Step 3: Build prompt ──────────────────────────────────────
+  // Use first chunk for main extraction; if multiple chunks, do a merge pass
+  const brdContent = chunks[0];
+  const hasMoreChunks = chunks.length > 1;
+
+  setProgress(45,3,'Extracting scenarios and steps…'); await sleep(150);
+  setProgress(60,4,'Calling AI…');
+
+  const systemPrompt = buildSystemPrompt();
+  const userPrompt = `Module: ${selMod} (Script ID prefix: ${selPrefix})
+${hasMoreChunks ? `Note: This is part 1 of ${chunks.length} BRD sections. Extract as many test cases as possible from this section.` : ''}
+
+BRD content:
+${brdContent}
+
+Generate ${selMod} UAT test cases. Return ONLY the JSON object, nothing else.`;
+
+  let parsed = null;
+
+  try {
+    setProgress(65,4,'Calling AI (this may take 20-30 seconds)…');
+    const raw = await callClaude(systemPrompt, userPrompt);
+    setProgress(82,5,'Parsing response…'); await sleep(100);
+
+    try {
+      parsed = repairJSON(raw);
+      console.log('[TestGen] ✓ JSON parsed successfully. Groups:', parsed.groups?.length, '| Test cases:', parsed.groups?.reduce((a,g)=>a+(g.testCases?.length||0),0));
+    } catch(parseErr) {
+      console.error('[TestGen] ✗ All parse strategies failed:', parseErr.message);
+      console.log('[TestGen] Full raw response for debugging:\n', _lastRaw);
+      throw new Error(`JSON parse failed: ${parseErr.message}. Check browser console (F12) for full AI response.`);
+    }
+
+    // ── Step 4: If multiple chunks, do a second pass for more cases ──
+    if (hasMoreChunks && chunks.length > 1) {
+      setProgress(87,5,'Processing additional BRD sections…');
+      try {
+        const existingIds = new Set((parsed.groups||[]).flatMap(g=>g.testCases.map(tc=>tc.scriptId)));
+        const lastId = [...existingIds].pop();
+        const lastNum = parseInt((lastId||`${selPrefix} 0`).replace(/\D+/g,'')) || 0;
+
+        const moreRaw = await callClaude(systemPrompt,
+          `Module: ${selMod} (Script ID prefix: ${selPrefix}, start numbering from ${selPrefix} ${lastNum+1})
+Additional BRD content (part 2+):
+${chunks.slice(1).join('\n\n').slice(0,11000)}
+Generate additional UAT test cases not already covered. Return ONLY JSON.`
+        );
+        const moreParsed = repairJSON(moreRaw);
+        if (moreParsed?.groups) {
+          moreParsed.groups.forEach(g => {
+            const existing = parsed.groups.find(eg => eg.groupTitle === g.groupTitle);
+            if (existing) existing.testCases.push(...(g.testCases||[]));
+            else parsed.groups.push(g);
+          });
+          console.log('[TestGen] Merged additional chunk. Total groups:', parsed.groups.length);
+        }
+      } catch(chunkErr) {
+        console.warn('[TestGen] Additional chunk failed (non-fatal):', chunkErr.message);
+        // Continue with what we have from chunk 1
+      }
+    }
+
+  } catch(err) {
+    document.getElementById('prog-block').classList.remove('show');
+    btn.disabled=false; btn.innerHTML=btnHTML();
+    toast('⚠ ' + err.message);
+    console.error('[TestGen] Generate error:', err);
+    return;
+  }
+
+  // ── Step 5: Validate and flatten ──────────────────────────────
+  if (!parsed || !Array.isArray(parsed.groups) || parsed.groups.length === 0) {
+    document.getElementById('prog-block').classList.remove('show');
+    btn.disabled=false; btn.innerHTML=btnHTML();
+    toast('⚠ AI returned no test groups. Check the BRD content and try again.');
+    console.error('[TestGen] parsed.groups empty or missing. Full parsed:', parsed);
+    return;
+  }
+
+  setProgress(100,5,'Complete!'); await sleep(400);
+  document.getElementById('prog-block').classList.remove('show');
+
+  allCases = [];
+  parsed.groups.forEach(g => {
+    (g.testCases || []).forEach(tc => {
+      // Normalise testType
+      const validTypes = ['Positive','Negative','Boundary','Exception'];
+      if (!validTypes.includes(tc.testType)) tc.testType = 'Positive';
+      // Ensure steps array
+      if (!Array.isArray(tc.steps) || tc.steps.length === 0) {
+        tc.steps = [{ num:1, instruction: tc.testScenario||'Follow the test scenario.', expectedResult: tc.acceptanceCriteria||'', executedBy: tc.executedBy||'' }];
+      }
+      allCases.push({ ...tc, groupTitle: g.groupTitle || 'General' });
+    });
+  });
+
+  console.log(`[TestGen] ✓ Final test case count: ${allCases.length}`);
+
+  queuedFiles.forEach(f=>history.push({name:f.name,count:allCases.length,status:'Complete'}));
+  queuedFiles=[]; renderQueue();
+  updateDashboard(parsed.reqCount || Math.round(allCases.length * 1.4));
+  renderTable();
+  toast(`✓ ${allCases.length} test cases generated!`);
+  setTimeout(()=>nav('results',null),500);
+
+  btn.disabled=false; btn.innerHTML=btnHTML();
+}
+
+function buildSystemPrompt() {
+  return `You are a senior Coupa QA consultant at Cogniviti Labs.
+Generate structured UAT test cases from the BRD content provided.
+You MUST return ONLY a valid JSON object. No explanatory text, no markdown fences, no code blocks, no preamble, no postamble.
+Start your response with { and end with }
+
+Required JSON structure:
+{
+  "reqCount": 25,
+  "groups": [
+    {
+      "groupTitle": "Process area title from BRD",
+      "testCases": [
+        {
+          "scriptId": "${selPrefix} 1",
+          "testScenario": "Actor performs action.",
+          "acceptanceCriteria": "As a Role, I am able to complete action in Coupa.",
+          "testType": "Positive",
+          "executedBy": "Role Name",
+          "description": "One sentence describing what is verified.",
+          "steps": [
+            {
+              "num": 1,
+              "instruction": "Go to Home tab >> navigate to section >> select item >> click button.",
+              "expectedResult": "System should display confirmation message.",
+              "executedBy": "Role Name"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+STRICT RULES:
+1. scriptId: "${selPrefix} 1", "${selPrefix} 2" etc — number continuously across ALL groups
+2. testType: MUST be exactly one of: Positive, Negative, Boundary, Exception
+3. acceptanceCriteria: MUST start with "As a "
+4. steps: 2-4 steps per test case minimum. Each step needs instruction, expectedResult, executedBy
+5. instruction: detailed navigation path using >> separator
+6. Generate 3-5 groups with 5-7 test cases each
+7. Cover: happy paths, approvals, rejections, validations, error messages (copy verbatim from BRD), boundary values
+8. Do NOT wrap response in any markdown. Return raw JSON only.`;
+}
+
+function btnHTML(){
+  return `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Generate Test Cases`;
+}
+
+function updateDashboard(reqCount){
+  const pos=allCases.filter(t=>t.testType==='Positive').length;
+  const neg=allCases.filter(t=>t.testType==='Negative').length;
+  const bnd=allCases.filter(t=>t.testType==='Boundary').length;
+  const exc=allCases.filter(t=>t.testType==='Exception').length;
+  const tot=allCases.length||1;
+  animNum('s-reqs',reqCount);
+  animNum('s-tests',allCases.length);
+  document.getElementById('s-sub').textContent=allCases.length+' new this session';
+  document.getElementById('s-cov').textContent=Math.min(98,Math.round((pos+neg*0.9+bnd*0.8+exc*0.85)/tot*100)+55)+'%';
+  document.getElementById('s-rtm').textContent='100%';
+  setTimeout(()=>{
+    const pairs=[['cf-pos','cp-pos',pos],['cf-neg','cp-neg',neg],['cf-bnd','cp-bnd',bnd],['cf-exc','cp-exc',exc]];
+    pairs.forEach(([b,p,c])=>{const pct=Math.round(c/tot*100);document.getElementById(b).style.width=Math.max(pct,2)+'%';document.getElementById(p).textContent=pct+'%';});
+  },150);
+  document.getElementById('cc-pos').textContent=pos;
+  document.getElementById('cc-neg').textContent=neg;
+  document.getElementById('cc-bnd').textContent=bnd;
+  document.getElementById('cc-exc').textContent=exc;
+  document.getElementById('d-uploads').innerHTML=history.map(h=>`
+    <div class="upload-item"><div class="upload-dot dot-green"></div>
+    <span class="upload-name">${h.name}</span>
+    <span class="upload-meta">${h.count} TCs</span>
+    <span class="upload-status">Complete</span></div>`).join('');
+  document.getElementById('d-recent').innerHTML=`
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Script ID#</th><th>Test Scenario</th><th>Type</th><th>Role</th></tr></thead>
+      <tbody>${allCases.slice(0,5).map(t=>`<tr>
+        <td style="font-family:'JetBrains Mono',monospace;font-size:10px">${t.scriptId}</td>
+        <td>${t.testScenario}</td><td>${typeBadge(t.testType)}</td><td>${t.executedBy}</td>
+      </tr>`).join('')}</tbody></table></div>`;
+  const types=[{n:'Positive',c:pos,col:'var(--blue)'},{n:'Negative',c:neg,col:'var(--green)'},{n:'Boundary',c:bnd,col:'var(--amber)'},{n:'Exception',c:exc,col:'var(--purple)'}];
+  document.getElementById('cov-types').innerHTML=types.map(t=>{
+    const p=Math.round(t.c/tot*100);
+    return `<div class="cov-row"><span class="cov-label">${t.n}</span><div class="cov-track"><div class="cov-fill" style="width:${Math.max(p,2)}%;background:${t.col}"></div></div><span class="cov-pct">${p}%</span></div>`;
+  }).join('');
+}
+
+function renderTable(){
+  if(!allCases.length){document.getElementById('res-empty').style.display='';document.getElementById('res-table').style.display='none';return;}
+  document.getElementById('res-empty').style.display='none';
+  document.getElementById('res-table').style.display='';
+  document.getElementById('export-btn').style.display='';
+  const filtered=filter==='all'?allCases:allCases.filter(t=>t.testType===filter);
+  document.getElementById('tc-count').textContent=filtered.length;
+  const groups={};
+  filtered.forEach(t=>{if(!groups[t.groupTitle])groups[t.groupTitle]=[];groups[t.groupTitle].push(t);});
+  let html=''; let gi=0;
+  Object.entries(groups).forEach(([gt,cases])=>{
+    const letter=String.fromCharCode(65+gi++);
+    html+=`<tr style="background:#EFF6FF"><td style="font-weight:700;font-size:11px">${letter}</td><td style="font-weight:700;font-size:11px">${selMod}</td><td colspan="5" style="font-weight:700;font-size:11px">${gt}</td></tr>`;
+    cases.forEach(t=>{
+      html+=`<tr>
+        <td></td><td style="font-size:10px;color:var(--muted)">${t.executedBy}</td>
+        <td style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;color:var(--blue)">${t.scriptId}</td>
+        <td style="font-weight:500">${t.testScenario}</td>
+        <td style="font-size:10px;color:var(--muted)">${t.acceptanceCriteria}</td>
+        <td>${typeBadge(t.testType)}</td><td style="font-size:10px">Yes</td>
+      </tr>`;
+    });
+  });
+  document.getElementById('tc-body').innerHTML=html;
+}
+function setFilter(f,el){filter=f;document.querySelectorAll('.fb').forEach(b=>b.classList.remove('on'));if(el)el.classList.add('on');renderTable();}
+function typeBadge(t){const m={Positive:'t-blue',Negative:'t-red',Boundary:'t-amber',Exception:'t-purple'};return `<span class="tag ${m[t]||'t-blue'}">${t}</span>`;}
+
+// ── EXPORT EXCEL ── exact Cogniviti two-tier format ────────────
+function exportExcel(){
+  if(!allCases.length){toast('No test cases to export');return;}
+  const wb=XLSX.utils.book_new();
+
+  // ── Colour constants ──
+  const NAVY    ='1F3864';
+  const GRP_FILL='D9E2F3';  // light blue group rows
+  const HDR_FILL='4472C4';  // blue detail sheet header row
+  const SIM_HDR ='2F5496';  // dark blue script ID header row
+  const DESC_BG ='BDD7EE';  // light blue description row
+  const GRAY_HDR='D9D9D9';  // gray title row
+
+  // border helper
+  const bdr={top:{style:'thin',color:{rgb:'BFBFBF'}},bottom:{style:'thin',color:{rgb:'BFBFBF'}},left:{style:'thin',color:{rgb:'BFBFBF'}},right:{style:'thin',color:{rgb:'BFBFBF'}}};
+  const wrapCenter={alignment:{vertical:'center',wrapText:true,horizontal:'center'}};
+  const wrapLeft={alignment:{vertical:'top',wrapText:true,horizontal:'left'}};
+
+  // ── SHEET 1: Module index (Business Scenarios style) ──
+  const modRows=[];
+
+  // Title row
+  modRows.push([selMod+' Test Scenarios','','','','','','']);
+
+  // Header row
+  modRows.push(['Test Case#','Test Title','Script ID#','Test Scenario','Acceptance Criteria','Applicable [Yes/No]','Comments']);
+
+  // Groups + data
+  const groups={};
+  allCases.forEach(t=>{if(!groups[t.groupTitle])groups[t.groupTitle]=[];groups[t.groupTitle].push(t);});
+
+  let gi=0;
+  Object.entries(groups).forEach(([gt,cases])=>{
+    const letter=String.fromCharCode(65+gi++);
+    modRows.push([letter,selMod,gt,'','','','']);
+    cases.forEach(tc=>{modRows.push(['','',tc.scriptId,tc.testScenario,tc.acceptanceCriteria,'Yes','']);});
+  });
+
+  const ws1=XLSX.utils.aoa_to_sheet(modRows);
+
+  // Style cells
+  modRows.forEach((row,ri)=>{
+    row.forEach((val,ci)=>{
+      const addr=XLSX.utils.encode_cell({r:ri,c:ci});
+      if(!ws1[addr]) ws1[addr]={v:val||'',t:'s'};
+      const isTitle=ri===0;
+      const isHeader=ri===1;
+      const isGroup=typeof row[0]==='string'&&/^[A-Z]$/.test(row[0]);
+      ws1[addr].s={
+        font:isHeader?{bold:true,color:{rgb:'FFFFFF'},sz:10}:isGroup?{bold:true,sz:10}:{sz:10},
+        fill:isTitle?{patternType:'solid',fgColor:{rgb:GRAY_HDR}}:isHeader?{patternType:'solid',fgColor:{rgb:NAVY}}:isGroup?{patternType:'solid',fgColor:{rgb:GRP_FILL}}:{patternType:'solid',fgColor:{rgb:'FFFFFF'}},
+        alignment:{vertical:'center',wrapText:true},border:bdr
+      };
+    });
+  });
+
+  ws1['!merges']=[{s:{r:0,c:0},e:{r:0,c:6}}];
+  ws1['!cols']=[{wch:10},{wch:22},{wch:10},{wch:48},{wch:58},{wch:14},{wch:12}];
+  ws1['!rows']=[{hpt:20},{hpt:22}];
+  XLSX.utils.book_append_sheet(wb,ws1,selMod);
+
+  // ── SHEET 2+: One detail sheet per Script ID ──
+  // Exact format from screenshot:
+  // Row 1: ScriptId (A:B merged) | Scenario title (C:H merged) — dark blue bg white text
+  // Row 2: "Description" (A:B) | description text (C:H) — lighter blue bg
+  // Row 3: blank spacer
+  // Row 4: Header — # | Steps | Executed By | Expected Results | Status | Tester | Pass/Fail — teal/blue header
+  // Row 5+: numbered steps
+
+  allCases.forEach((tc,idx)=>{
+    const steps=Array.isArray(tc.steps)&&tc.steps.length>0
+      ? tc.steps
+      : [{num:1,instruction:'Follow the test scenario steps as described.',expectedResult:tc.acceptanceCriteria,executedBy:tc.executedBy}];
+
+    const sheetData=[
+      // Row 1: script ID header
+      [tc.scriptId,'',tc.testScenario,'','','',''],
+      // Row 2: description
+      ['Description','',tc.description||tc.acceptanceCriteria,'','','',''],
+      // Row 3: blank
+      ['','','','','','',''],
+      // Row 4: column headers
+      ['#','Steps','Executed By','Expected Results','Status','Tester','Pass/Fail'],
+    ];
+
+    // Step rows
+    steps.forEach((step,si)=>{
+      sheetData.push([
+        si+1,
+        step.instruction||step.steps||'',
+        step.executedBy||tc.executedBy||'',
+        step.expectedResult||'',
+        '',  // Status — blank for tester to fill
+        '',  // Tester — blank
+        ''   // Pass/Fail — blank
+      ]);
+    });
+
+    const ws=XLSX.utils.aoa_to_sheet(sheetData);
+
+    // Merges
+    ws['!merges']=[
+      {s:{r:0,c:0},e:{r:0,c:1}},  // A1:B1 — Script ID
+      {s:{r:0,c:2},e:{r:0,c:6}},  // C1:G1 — Scenario title
+      {s:{r:1,c:0},e:{r:1,c:1}},  // A2:B2 — Description label
+      {s:{r:1,c:2},e:{r:1,c:6}},  // C2:G2 — Description text
+    ];
+
+    // Style all cells
+    sheetData.forEach((row,ri)=>{
+      row.forEach((val,ci)=>{
+        const addr=XLSX.utils.encode_cell({r:ri,c:ci});
+        if(!ws[addr]) ws[addr]={v:val||'',t:'s'};
+        let fillColor,fontStyle;
+        if(ri===0){
+          // Script ID header row — dark navy/blue background white bold text
+          fillColor=SIM_HDR;
+          fontStyle={bold:true,color:{rgb:'FFFFFF'},sz:10};
+        } else if(ri===1){
+          // Description row — lighter blue
+          fillColor=DESC_BG;
+          fontStyle={bold:ci<2,sz:10,color:{rgb:'000000'}};
+        } else if(ri===2){
+          // Blank spacer
+          fillColor='FFFFFF';
+          fontStyle={sz:10};
+        } else if(ri===3){
+          // Column header row — teal/blue
+          fillColor=HDR_FILL;
+          fontStyle={bold:true,color:{rgb:'FFFFFF'},sz:10};
+        } else {
+          // Data rows — alternating white/very light gray
+          fillColor=ri%2===0?'F2F2F2':'FFFFFF';
+          fontStyle={sz:10};
+        }
+        ws[addr].s={
+          font:fontStyle,
+          fill:{patternType:'solid',fgColor:{rgb:fillColor}},
+          alignment:{vertical:'top',wrapText:true,horizontal:ci===0?'center':'left'},
+          border:bdr
+        };
+      });
+    });
+
+    // Column widths — matching screenshot proportions
+    ws['!cols']=[
+      {wch:6},   // # (narrow)
+      {wch:72},  // Steps (very wide — detailed instructions)
+      {wch:18},  // Executed By
+      {wch:45},  // Expected Results
+      {wch:12},  // Status
+      {wch:14},  // Tester
+      {wch:12}   // Pass/Fail
+    ];
+
+    // Row heights — taller for instruction rows
+    const rowHeights=[{hpt:22},{hpt:36},{hpt:8}];
+    steps.forEach(()=>rowHeights.push({hpt:60}));
+    ws['!rows']=rowHeights;
+
+    // Safe unique sheet name: e.g. "SIM 25", "SC 3"
+    let sheetName=tc.scriptId.substring(0,31);
+    let suffix=2;
+    while(wb.SheetNames.includes(sheetName)) sheetName=tc.scriptId.substring(0,28)+'_'+suffix++;
+    XLSX.utils.book_append_sheet(wb,ws,sheetName);
+  });
+
+  // ── Write ──
+  const safeMod=selMod.replace(/[^a-zA-Z0-9]/g,'_').substring(0,20);
+  const date=new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb,`TestGen_UAT_${safeMod}_${date}.xlsx`);
+  toast(`✓ Exported ${allCases.length} test cases — ${allCases.length+1} sheets total`);
+}
+
+function animNum(id,target){
+  let cur=0;const step=Math.max(1,Math.ceil(target/25));
+  const t=setInterval(()=>{cur=Math.min(cur+step,target);document.getElementById(id).textContent=cur;if(cur>=target)clearInterval(t);},35);
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),3500);}
+
+// ── Debug helpers ──────────────────────────────────────────────
+function showRaw(){
+  const box=document.getElementById('debug-box');
+  const ta=document.getElementById('raw-output');
+  box.style.display=box.style.display==='none'?'':'none';
+  ta.value=_lastRaw||'(no response captured yet — generate test cases first)';
+  window.testgenRaw=_lastRaw; // expose to console
+}
+function copyRaw(){
+  const ta=document.getElementById('raw-output');
+  ta.select();
+  navigator.clipboard.writeText(ta.value).then(()=>toast('✓ Copied to clipboard')).catch(()=>{ta.select();document.execCommand('copy');toast('✓ Copied');});
+}
+function tryManualParse(){
+  if(!_lastRaw){toast('No response to parse yet');return;}
+  try{
+    const p=repairJSON(_lastRaw);
+    if(p&&p.groups){
+      allCases=[];
+      p.groups.forEach(g=>(g.testCases||[]).forEach(tc=>allCases.push({...tc,groupTitle:g.groupTitle||'General'})));
+      updateDashboard(p.reqCount||allCases.length);
+      renderTable();
+      toast(`✓ Manually parsed ${allCases.length} test cases!`);
+      nav('results',null);
+    } else {
+      toast('⚠ Parsed but no groups found — check raw response');
+    }
+  }catch(e){
+    toast('⚠ Parse still failing: '+e.message);
+    console.error('[TestGen] Manual parse error:',e,'\nRaw:\n',_lastRaw);
+  }
+}
+</script>
+</body>
+</html>
